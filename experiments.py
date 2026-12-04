@@ -23,7 +23,7 @@ LEARNING_RATE = 0.001
 TESTSET_RATIO = 0.2
 
 N_DATA_REPETITIONS = 5
-N_ALGO_REPETITIONS = 1
+N_ALGO_REPETITIONS = 5
 
 def _get_data(data):
     if data == "Optdigits":
@@ -162,7 +162,7 @@ def _run_experiments(noise_type = "symmetric", datasets = None, out_dir = "resul
                         f1_train_noisy = f1_score(L_noisy, L_pred_train, average="macro")
                         f1_test = f1_score(L_test, L_pred_test, average="macro")
 
-                        print(f"{data} - rep {r_data} - {classif} - rep {r_alg} - ACC (test) {acc_test} - F1 (test) {f1_test}")
+                        print(f"{data} - noise {noise_level}- rep {r_data} - {classif} - rep {r_alg} - ACC (test) {acc_test} - F1 (test) {f1_test}")
                         results_dict = {
                             "noise_type": noise_type,
                             "data": data,
