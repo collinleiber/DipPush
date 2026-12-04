@@ -225,12 +225,18 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("-o", "--output", type=str, default="results", help="Directory to save the results")
     parser.add_argument("-d","--datasets", type=int, nargs="+", default=None, help="Dataset ids to run the experiments on")
+    parser.add_argument("-t","--type", type=str, default="symmetric", help="Type of experiments to run")
     args = parser.parse_args()
 
     datasets = args.datasets
     out_dir = args.output
+    exp_type = args.type
     if datasets is not None:
         datasets = [DATASETS[i] for i in datasets]
 
-    run_symmetric_noise_experiments(out_dir = out_dir, datasets = datasets)
-    run_asymmetric_noise_experiments(out_dir = out_dir, datasets = datasets)
+    if "symmetric" == exp_type:
+        run_symmetric_noise_experiments(out_dir = out_dir, datasets = datasets)
+    elif "asymmetric" == exp_type:
+        run_asymmetric_noise_experiments(out_dir = out_dir, datasets = datasets)
+    else:
+        raise ValueError("Unknown experiment type. Please choose either 'symmetric' or 'asymmetric'")
