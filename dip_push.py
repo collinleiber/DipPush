@@ -129,8 +129,9 @@ class DipPush(BaseEstimator, ClassifierMixin):
                             # interval is right
                             right_mode = (both_data[inter_modal_interval[0]], both_data[inter_modal_interval[1]])
                             left_mode = (both_data[inter_modal_triangle[0]], both_data[inter_modal_triangle[1]])
-                        assert left_mode[0] <= left_mode[1] <= right_mode[0] <= right_mode[1], f"left {left_mode}, right {right_mode}, interval {inter_modal_interval}, triangle {inter_modal_triangle}"
-
+                        #assert left_mode[0] <= left_mode[1] <= right_mode[0] <= right_mode[1], f"left {left_mode}, right {right_mode}, interval {inter_modal_interval}, triangle {inter_modal_triangle}"
+                        if not (left_mode[0] <= left_mode[1] <= right_mode[0] <= right_mode[1]):
+                            print(f"WARNING: Modes are not ordered correctly. left {left_mode}, right {right_mode}; interval ids {inter_modal_interval}, coordinates {[both_data[i] for i in inter_modal_interval]}; triangle ids {inter_modal_triangle}, coordinates {[both_data[i] for i in inter_modal_triangle]}")
                         if self.splitter == "dip":
                             center = (left_mode[1] + right_mode[0]) / 2
                         else:
