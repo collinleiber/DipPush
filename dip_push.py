@@ -18,7 +18,7 @@ def get_mlp(input_layer_size, hidden_layer_size, output_layer_size, device):
     return mlp
 
 
-def get_data_batch(dataloaders, dataloaders_iter, mlp, device):
+def get_data_batch(dataloaders, dataloaders_iter, device):
     chunks_data = []
     chunks_labels = []
     for i in range(len(dataloaders)):
@@ -67,10 +67,11 @@ class DipPush(BaseEstimator, ClassifierMixin):
 
         proj_axis = torch.ones(1, requires_grad=False).to(device)
 
-        batch_size = int(min(self.batch_size, classes_sizes.min()))
         if self.balanced_classes:
+            batch_size = int(min(self.batch_size, classes_sizes.min() - 1))
             dataloaders = [get_dataloader(X[y==c], additional_inputs=y[y==c], batch_size=batch_size, shuffle=True, drop_last=True) for i, c in enumerate(classes)]
         else:
+            batch_size = int(min(self.batch_size, X.shape[0] - 1))
             dataloaders = [get_dataloader(X, additional_inputs=y, batch_size=batch_size, shuffle=True, drop_last=True)]
         dataloaders_iter = [iter(dl) for dl in dataloaders]
 
@@ -84,7 +85,7 @@ class DipPush(BaseEstimator, ClassifierMixin):
         last_dips = torch.eye(n_classes).to(device)
 
         for iteration in range(self.iterations):
-            all_data_orig, labels = get_data_batch(dataloaders, dataloaders_iter, mlp, device)
+            all_data_orig, labels = get_data_batch(dataloaders, dataloaders_iter, device)
             all_data = mlp(all_data_orig)
 
             data = [all_data[labels == c] for c in classes]

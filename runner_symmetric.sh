@@ -7,4 +7,4 @@
 #SBATCH --output logs/%x_%A_%a.txt # STDOUT
 
 module load scicomp-python-env
-srun $WRKDIR/activeclustering/bin/python3 experiments.py -t symmetric -d $SLURM_ARRAY_TASK_ID
+srun $WRKDIR/activeclustering/bin/python3 experiments.py -t symmetric -d $SLURM_ARRAY_TASK_ID -o results_symmetric

@@ -6,4 +6,4 @@
 #SBATCH --output logs/%x_%A_%a.txt # STDOUT
 
 module load scicomp-python-env
-srun $WRKDIR/activeclustering/bin/python3 experiments.py -t symmetric -d 0
+srun $WRKDIR/activeclustering/bin/python3 experiments.py -t asymmetric -d 0 -o results_test
