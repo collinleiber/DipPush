@@ -38,8 +38,8 @@ def get_data_batch(dataloaders, dataloaders_iter, device):
 
 class DipPush(BaseEstimator, ClassifierMixin):
 
-    def __init__(self, activity_threshold = None, n_comparisons = 2, sparsity_loss_weight = 1., mode_loss_weight = 1., 
-                 hidden_layer_size=100,learning_rate=0.001, batch_size = 64, iterations = 1000, balanced_classes = True, 
+    def __init__(self, activity_threshold = None, n_comparisons = 2, activity_loss_weight = 1., mode_loss_weight = 1., 
+                 hidden_layer_size=100,learning_rate=0.001, batch_size = 64, iterations = 1000, balanced_classes = True,
                  splitter = "dip-adj", random_state=None):
         self.hidden_layer_size = hidden_layer_size
         self.learning_rate = learning_rate
@@ -47,7 +47,7 @@ class DipPush(BaseEstimator, ClassifierMixin):
         self.iterations = iterations
         self.activity_threshold = activity_threshold
         self.n_comparisons = n_comparisons
-        self.sparsity_loss_weight = sparsity_loss_weight
+        self.activity_loss_weight = activity_loss_weight
         self.mode_loss_weight = mode_loss_weight
         self.balanced_classes = balanced_classes
         self.splitter = splitter
@@ -93,7 +93,7 @@ class DipPush(BaseEstimator, ClassifierMixin):
             mode_distances = torch.zeros((n_classes, n_other_classes)).to(device)
 
             for i in range(n_classes):
-                if len(data[i]) == 0:
+                if len(data[i]) < 10:
                     continue
                 X_class = data[i][:, i].reshape((-1, 1))
 
@@ -110,13 +110,11 @@ class DipPush(BaseEstimator, ClassifierMixin):
 
                 for j_idx, j in enumerate(all_comparisons):
                     assert i != j
-                    if len(data[j]) == 0:
+                    if len(data[j]) < 10:
                         continue
                     X_other_class = data[j][:, i].reshape((-1,1))
 
                     both_data = torch.cat((X_other_class, X_class))
-                    if both_data.shape[0] < 5:
-                        continue
                     if self.splitter == "dip-mid" or self.splitter == "dip-adj":
                         inter_dip, inter_modal_interval, inter_modal_triangle = _Dip_Gradient.apply(both_data, proj_axis)
                         last_dips[i, j] = inter_dip.detach()
@@ -131,8 +129,8 @@ class DipPush(BaseEstimator, ClassifierMixin):
                             left_mode = (both_data[inter_modal_triangle[0]], both_data[inter_modal_triangle[1]])
                         #assert left_mode[0] <= left_mode[1] <= right_mode[0] <= right_mode[1], f"left {left_mode}, right {right_mode}, interval {inter_modal_interval}, triangle {inter_modal_triangle}"
                         if not (left_mode[0] <= left_mode[1] <= right_mode[0] <= right_mode[1]):
-                            print(f"WARNING: Modes are not ordered correctly. left {left_mode}, right {right_mode}; interval ids {inter_modal_interval}, coordinates {[both_data[i] for i in inter_modal_interval]}; triangle ids {inter_modal_triangle}, coordinates {[both_data[i] for i in inter_modal_triangle]}")
-                        if self.splitter == "dip":
+                            print(f"WARNING: Modes are not ordered correctly for dataset of size {both_data.shape[0]} ({X_class.shape[0]} + {X_other_class.shape[0]}). left {left_mode}, right {right_mode}; interval ids {inter_modal_interval}, coordinates {[both_data[i] for i in inter_modal_interval]}; triangle ids {inter_modal_triangle}, coordinates {[both_data[i] for i in inter_modal_triangle]}")
+                        if self.splitter == "dip-mid":
                             center = (left_mode[1] + right_mode[0]) / 2
                         else:
                             center = left_mode[1] + (right_mode[0] - left_mode[1]) * (left_mode[1] - left_mode[0]) / ((left_mode[1] - left_mode[0]) + (right_mode[1] - right_mode[0]))
@@ -155,9 +153,9 @@ class DipPush(BaseEstimator, ClassifierMixin):
             
             w = torch.softmax(all_data, dim=1)
             soft_max = (w * all_data).sum(1)
-            sparsity = torch.clamp(activity_threshold - soft_max, min=0)
+            activity = torch.clamp(activity_threshold - soft_max, min=0)
 
-            loss = self.mode_loss_weight * mode_distances.mean() + self.sparsity_loss_weight * sparsity.mean()
+            loss = self.mode_loss_weight * mode_distances.mean() + self.activity_loss_weight * activity.mean()
 
             # Optimize
             optimizer.zero_grad()

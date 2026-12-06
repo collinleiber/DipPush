@@ -62,25 +62,25 @@ def _get_classifier(classif):
         classif_obj = DipPush(balanced_classes=True, splitter="kmeans", batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
     elif classif == "DipPush-non-balanced":
         classif_obj = DipPush(balanced_classes=False, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
-    elif classif == "MLP_CE":
+    elif classif == "MLP_CE-non-balanced":
         classif_obj = MLP_CE(balanced_classes=False, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
-    elif classif == "MLP_MAE":
+    elif classif == "MLP_MAE-non-balanced":
         classif_obj = MLP_MAE(balanced_classes=False, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
-    elif classif == "MLP_GCE":
+    elif classif == "MLP_GCE-non-balanced":
         classif_obj = MLP_GCE(balanced_classes=False, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
-    elif classif == "MLP_SCE":
+    elif classif == "MLP_SCE-non-balanced":
         classif_obj = MLP_SCE(balanced_classes=False, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
-    elif classif == "MLP_CoTeaching":
+    elif classif == "MLP_CoTeaching-non-balanced":
         classif_obj = MLP_CoTeaching(balanced_classes=False, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
-    elif classif == "MLP_CE-balanced":
+    elif classif == "MLP_CE":
         classif_obj = MLP_CE(balanced_classes=True, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
-    elif classif == "MLP_MAE-balanced":
+    elif classif == "MLP_MAE":
         classif_obj = MLP_MAE(balanced_classes=True, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
-    elif classif == "MLP_GCE-balanced":
+    elif classif == "MLP_GCE":
         classif_obj = MLP_GCE(balanced_classes=True, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
-    elif classif == "MLP_SCE-balanced":
+    elif classif == "MLP_SCE":
         classif_obj = MLP_SCE(balanced_classes=True, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
-    elif classif == "MLP_CoTeaching-balanced":
+    elif classif == "MLP_CoTeaching":
         classif_obj = MLP_CoTeaching(balanced_classes=True, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
     elif classif == "LogisticRegression":
         classif_obj = LogisticRegression(max_iter=1000)
