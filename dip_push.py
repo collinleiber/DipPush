@@ -88,22 +88,28 @@ class DipPush(BaseEstimator, ClassifierMixin):
             all_data_orig, labels = get_data_batch(dataloaders, dataloaders_iter, device)
             all_data = mlp(all_data_orig)
 
-            data = [all_data[labels == c] for c in classes]
+            if self.balanced_classes:
+                assert all_data.shape[0] == n_classes * batch_size, "split would misalign classes"
+                data = list(torch.split(all_data, batch_size))
+            else:
+                data = [all_data[labels == c] for c in classes]
 
             mode_distances = torch.zeros((n_classes, n_other_classes)).to(device)
+
+            first_comparison_factor = iteration % (n_classes - 1) + 1
+            argsorted_last_dips = torch.argsort(last_dips, dim=1)
 
             for i in range(n_classes):
                 if len(data[i]) < 10:
                     continue
                 X_class = data[i][:, i].reshape((-1, 1))
 
-                first_comparison = (i + iteration % (n_classes - 1) + 1) % n_classes
-                argsorted_last_dips = torch.argsort(last_dips[i])
+                first_comparison = (i + first_comparison_factor) % n_classes
                 all_comparisons = [first_comparison]
                 comparison_i = 0
 
                 while len(all_comparisons) != n_other_classes:
-                    potential_comparison = int(argsorted_last_dips[comparison_i])
+                    potential_comparison = int(argsorted_last_dips[i][comparison_i])
                     if potential_comparison != first_comparison:
                         all_comparisons.append(potential_comparison)
                     comparison_i += 1

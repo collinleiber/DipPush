@@ -5,17 +5,18 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.ensemble import AdaBoostClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score
-from clustpy.data import load_breast_cancer, load_bbcsport, load_optdigits, load_pendigits, load_soybean_large, load_mnist, load_bbcnews, load_usps, load_gtsrb, load_wine, load_symbols
+from clustpy.data import load_breast_cancer, load_bbcsport, load_optdigits, load_pendigits, load_soybean_large, load_mnist, load_bbcnews, load_usps, load_gtsrb, load_wine, load_symbols, load_har
 from sklearn.utils import shuffle
 from dip_push import DipPush
 from baselines import MLP_SCE, MLP_GCE, MLP_CE, MLP_MAE, MLP_CoTeaching
 from sklearn.preprocessing import StandardScaler
 from pathlib import Path
 import argparse
+from sklearn.model_selection import train_test_split
 
 
-DATASETS = ["Wine", "Soybean", "Breast-cancer", "Symbols", "Optdigits", "BBCSport", "BBCNews", "Pendigits", "USPS", "MNIST", "GTSRB"]
-CLASSIFIERS = ["DipPush", "DipPush-KMeans", "DipPush-non-balanced", "MLP_CE", "MLP_MAE", "MLP_GCE", "MLP_SCE", "MLP_CoTeaching", "MLP_CE-balanced", "MLP_MAE-balanced", "MLP_GCE-balanced", "MLP_SCE-balanced", "MLP_CoTeaching-balanced", "LogisticRegression", "KNN", "NaiveBayes", "RandomForest", "AdaBoost"]
+DATASETS = ["Wine", "Soybean", "Breast-cancer", "Symbols", "Optdigits", "BBCSport", "BBCNews", "Pendigits", "USPS", "MNIST", "GTSRB", "HAR"]
+CLASSIFIERS = ["DipPush", "DipPush-KMeans", "DipPush-non-balanced", "MLP_CE", "MLP_MAE", "MLP_GCE", "MLP_SCE", "MLP_CoTeaching", "MLP_CE-balanced", "MLP_MAE-balanced", "MLP_GCE-balanced", "MLP_SCE-balanced", "MLP_CoTeaching-balanced", "LogisticRegression", "KNN", "RandomForest", "AdaBoost"]
 
 BATCH_SIZE = 64
 ITERATIONS = 1000
@@ -46,6 +47,8 @@ def _get_data(data):
         X, L = load_soybean_large(return_X_y = True)
     elif data == "GTSRB":
         X, L = load_gtsrb(return_X_y = True)
+    elif data == "HAR":
+        X, L = load_har(return_X_y = True)
     elif data == "Symbols":
         X, L = load_symbols(return_X_y = True)
     else:
@@ -131,18 +134,12 @@ def _run_experiments(noise_type = "symmetric", datasets = None, out_dir = "resul
         X, L = _get_data(data)
         N = X.shape[0]
         n_classes = np.unique(L).shape[0]
-        testset_size = int(testset_ratio * N)
         results_list = []
         all_noise_levels = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] if noise_type == "symmetric" else [0.0, 0.1, 0.2, 0.3, 0.4]
         for noise_level in all_noise_levels:
             for r_data in range(n_data_repetitions):
                 random_state = np.random.RandomState(r_data * 10)
-                X_shuffled, L_shuffled = shuffle(X, L, random_state=random_state)
-
-                X_test = X_shuffled[:testset_size]
-                L_test = L_shuffled[:testset_size]
-                X_train = X_shuffled[testset_size:]
-                L_train = L_shuffled[testset_size:]
+                X_train, X_test, L_train, L_test = train_test_split(X, L, test_size=testset_ratio, random_state=random_state)
 
                 if noise_type == "symmetric":
                     L_noisy = _add_symmetric_noise(L_train, noise_level, n_classes, random_state)
@@ -154,6 +151,10 @@ def _run_experiments(noise_type = "symmetric", datasets = None, out_dir = "resul
                         classifier_obj = _get_classifier(classif)
                         if hasattr(classifier_obj, "random_state"):
                             classifier_obj.random_state = r_alg * 10
+                        if classif.endswith("-non-balanced") and hasattr(classifier_obj, "batch_size"):
+                            classifier_obj.batch_size = BATCH_SIZE * n_classes
+                        elif hasattr(classifier_obj, "batch_size"):
+                            classifier_obj.batch_size = BATCH_SIZE
                         classifier_obj = classifier_obj.fit(X_train, L_noisy)
                         L_pred_train = classifier_obj.predict(X_train)
                         L_pred_test = classifier_obj.predict(X_test)
