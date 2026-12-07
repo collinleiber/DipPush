@@ -16,7 +16,7 @@ from sklearn.model_selection import train_test_split
 
 
 DATASETS = ["Wine", "Soybean", "Breast-cancer", "Symbols", "Optdigits", "BBCSport", "BBCNews", "Pendigits", "USPS", "MNIST", "GTSRB", "HAR"]
-CLASSIFIERS = ["DipPush", "DipPush-KMeans", "DipPush-non-balanced", "MLP_CE", "MLP_MAE", "MLP_GCE", "MLP_SCE", "MLP_CoTeaching", "MLP_CE-non-balanced", "MLP_MAE-non-balanced", "MLP_GCE-non-balanced", "MLP_SCE-non-balanced", "MLP_CoTeaching-non-balanced", "LogisticRegression", "KNN", "RandomForest", "AdaBoost"]
+CLASSIFIERS = ["DipPush", "DipPush-KMeans", "DipPush-non-balanced", "DipPush-single", "MLP_CE", "MLP_MAE", "MLP_GCE", "MLP_SCE", "MLP_CoTeaching", "MLP_CE-non-balanced", "MLP_MAE-non-balanced", "MLP_GCE-non-balanced", "MLP_SCE-non-balanced", "MLP_CoTeaching-non-balanced", "LogisticRegression", "KNN", "RandomForest", "AdaBoost"]
 
 BATCH_SIZE = 64
 ITERATIONS = 1000
@@ -65,6 +65,8 @@ def _get_classifier(classif):
         classif_obj = DipPush(balanced_classes=True, splitter="kmeans", batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
     elif classif == "DipPush-non-balanced":
         classif_obj = DipPush(balanced_classes=False, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
+    elif classif == "DipPush-single":
+        classif_obj = DipPush(balanced_classes=True, n_comparisons=1, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
     elif classif == "MLP_CE-non-balanced":
         classif_obj = MLP_CE(balanced_classes=False, batch_size=BATCH_SIZE, iterations=ITERATIONS, learning_rate=LEARNING_RATE)
     elif classif == "MLP_MAE-non-balanced":

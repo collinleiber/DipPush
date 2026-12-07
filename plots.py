@@ -236,7 +236,7 @@ def plot_accuracy():
     p.add_argument("--datasets", nargs="+", default=None,
                    help="dataset names; default: every dataset found")
     p.add_argument("--highlight", default="DipPush")
-    p.add_argument("--ablation-suffixes", default="-KMeans,-non-balanced,-balanced")
+    p.add_argument("--ablation-suffixes", default="-KMeans,-non-balanced,-balanced,-single")
     p.add_argument("--errorband", default="std", choices=["none", "std", "sem"])
     p.add_argument("--legend", default="separate",
                    choices=["inline", "separate", "none"])
@@ -356,8 +356,8 @@ def plot_wine_result():
         for dim in range(n_classes):
             X_1d = X_trans[:, dim]
             for i in range(n_classes):
-                axes[dim].scatter(X_1d[L_noisy==i], np.ones(X_1d[L_noisy==i].shape[0]) + 0.1 * L[L_noisy==i], c=a[i % len(a)], s=5)
-            axes[dim].plot([dp.split_positions_, dp.split_positions_], [1, 1 + 0.1 * n_classes], c="black")
+                axes[dim].scatter(X_1d[L_noisy==i], np.zeros(X_1d[L_noisy==i].shape[0]) + 0.1 * L[L_noisy==i], c=a[i % len(a)], s=5)
+            axes[dim].plot([dp.activity_threshold_, dp.activity_threshold_], [0, 0.1 * n_classes], c="black")
             axes[dim].set_yticks([])
             axes[dim].set_xticks([])
         plt.savefig(f"example_wine{noise_level}.pdf", bbox_inches='tight')
