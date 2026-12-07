@@ -189,3 +189,164 @@ class DipPush(BaseEstimator, ClassifierMixin):
         best_matches = np.argmax(X_trans, 1)
         labels = self.classes_[best_matches]
         return labels
+
+
+if __name__ == "__main__":
+    from sklearn.svm import LinearSVC
+    from sklearn.linear_model import SGDClassifier
+    from sklearn.naive_bayes import GaussianNB
+    from sklearn.tree import DecisionTreeClassifier
+    from sklearn.neural_network import MLPClassifier
+    from sklearn.neighbors import KNeighborsClassifier
+    from sklearn.ensemble import AdaBoostClassifier, RandomForestClassifier
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
+    from clustpy.data import load_reuters21578, load_symbols, load_newsgroups, load_fmnist, load_breast_cancer, load_bbcsport, load_optdigits, load_banknotes, load_diatom_size_reduction, load_pendigits, load_letterrecognition, load_soybean_large, load_ecoli, load_mnist, load_bbcnews, load_usps, load_gtsrb, load_wine, load_har
+    from sklearn.utils import shuffle
+    from clustpy.utils import plot_2d_data
+    from sklearn.cluster import KMeans
+    from sklearn.metrics import normalized_mutual_info_score as nmi, adjusted_rand_score as ari
+    from baselines import MLP_SCE, MLP_GCE, MLP_CE, MLP_MAE, MLP_CoTeaching
+    from sklearn.preprocessing import StandardScaler
+    import matplotlib.pyplot as plt
+
+    random_state = np.random.RandomState(1)
+    n_classes = 7
+    c_size = 500
+    n_uniform_samples = 1000
+    cov = np.array([[0.5,0],[0,0.5]])
+    X1 = random_state.multivariate_normal([0,0], cov, size=c_size)
+    X2 = random_state.multivariate_normal([10,0], cov, size=c_size)
+    X3 = random_state.multivariate_normal([0,5], cov, size=c_size)
+    X4 = random_state.multivariate_normal([10,5], cov, size=c_size)
+    X5 = random_state.multivariate_normal([15,2.5], cov, size=c_size)
+    X6 = random_state.random((c_size, 2)) * 2 - np.array([5,-1])
+    X7 = random_state.random((c_size, 2)) * 2 - np.array([9,-1])
+    X = np.r_[X1, X2, X3, X4, X5, X6, X7]
+    noise = random_state.multivariate_normal(np.zeros(5), np.eye(5), size=X.shape[0])
+    #X = np.c_[X, noise]
+    L = np.repeat(np.arange(n_classes), c_size)
+    assert X.shape[0] == L.shape[0]
+
+    X, L = load_usps(return_X_y=True)
+
+    sk = StandardScaler()
+    X = sk.fit_transform(X)
+
+    #for i in range(X.shape[1]):
+    #    plot_histogram(X[:, i], L, density=False)
+
+    testset_size = int(0.2 * X.shape[0])
+
+    X, L = shuffle(X, L, random_state=random_state)
+
+    X_test = X[:testset_size]
+    L_test = L[:testset_size]
+    X = X[testset_size:]
+    L = L[testset_size:]
+
+    #X_uniform = random_state.rand(n_uniform_samples, X.shape[1]) * (X.max(0)-X.min(0)) + X.min(0)
+    #X = np.r_[X, X_uniform]
+    #L = np.r_[L, random_state.randint(0, n_classes, n_uniform_samples)]
+
+    #X, L = load_optdigits(subset="train", return_X_y=True)
+    #X_test, L_test = load_optdigits(subset="test", return_X_y=True)
+
+    #X_max = max(np.max(X), np.max(X_test))
+    #X = X/X_max
+    #X_test = X_test / X_max
+
+    print(X.shape)
+
+    #plot_2d_data(X[:, :2], L)
+
+    n_classes = np.unique(L).shape[0]
+
+    N = X.shape[0]
+
+    n_repetitions = 5
+
+    classifiers = [DipPush(random_state=42, balanced_classes=True, batch_size=64),
+                   DipPush(random_state=42, balanced_classes=False, batch_size=64*n_classes),
+                   #DipPush(random_state=42, balanced_classes=True, splitter="dip-mid"),
+                   #DipPush(random_state=42, balanced_classes=True, splitter="kmeans"), 
+                   #MLPBaseline("ce", random_state=42),
+                   MLP_CE(random_state=42, balanced_classes=True),
+                   #MLPBaseline("mae", random_state=42),
+                   MLP_MAE(random_state=42),
+                   #MLPBaseline("gce", random_state=42),
+                   MLP_GCE(random_state=42),
+                   #MLPBaseline("sce", random_state=42),
+                   MLP_SCE(random_state=42),
+                   #MLPBaseline("coteaching", random_state=42),
+                   MLP_CoTeaching(random_state=42, balanced_classes=True),
+                   #MLPClassifier(random_state=42),
+                   #GaussianNB(),
+                   LogisticRegression(max_iter=1000, random_state=42),
+                   #DecisionTreeClassifier(random_state=42),
+                   RandomForestClassifier(random_state=42),
+                   KNeighborsClassifier(),
+                   #AdaBoostClassifier(random_state=42),
+                   #LinearSVC(multi_class="ovr"),
+                   #SGDClassifier()
+                   ]
+
+    noise_levels = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
+
+    results_test = np.zeros((len(classifiers), len(noise_levels)))
+    results_train_clean = np.zeros((len(classifiers), len(noise_levels)))
+    results_train_noisy = np.zeros((len(classifiers), len(noise_levels)))
+
+    for i, nl in enumerate(noise_levels):
+        print("Noise level:", nl)
+        porp_non_noise = 1 - nl
+
+        rand_val = random_state.rand(X.shape[0])
+        rand_sel = rand_val > np.sort(rand_val)[min(int(porp_non_noise * N), N - 1)]
+        L_noisy = L.copy()
+        L_noisy[rand_sel] = (L_noisy[rand_sel] + random_state.randint(1, n_classes , size=rand_sel.sum())) % n_classes
+
+        print(confusion_matrix(L, L_noisy))
+        print(np.unique(L_noisy, return_counts=True))
+
+        for j, classif in enumerate(classifiers):
+            for rep in range(n_repetitions):
+                if hasattr(classif, "random_state"):
+                    classif.random_state = 42 + rep * 10
+                classifier_obj = classif.fit(X, L_noisy)
+                L_pred_train = classifier_obj.predict(X)
+                L_pred_test = classifier_obj.predict(X_test)
+                acc_train_clean = accuracy_score(L, L_pred_train)
+                acc_train_noisy = accuracy_score(L_noisy, L_pred_train)
+                acc_test = accuracy_score(L_test, L_pred_test)
+                results_train_clean[j, i] += acc_train_clean
+                results_train_noisy[j, i] += acc_train_noisy
+                results_test[j, i] += acc_test
+                print(f"{str(classifier_obj.__class__).split(".")[-1].split("'")[0]} - Rep {rep} - ACC - train (clean) {acc_train_clean}, train (noisy) {acc_train_noisy}, test {acc_test}")
+                if False and isinstance(classif, DipClassifier):
+                    print(confusion_matrix(L_test, L_pred_test))
+            results_train_clean[j, i] /= n_repetitions
+            results_train_noisy[j, i] /= n_repetitions
+            results_test[j, i] /= n_repetitions
+
+    if True:
+        #np.savetxt(f"dipclassifier_9_results_train_clean_{X.shape[0]}_{X.shape[1]}.csv", results_train_clean, delimiter=",")
+        #np.savetxt(f"dipclassifier_9_results_train_noisy_{X.shape[0]}_{X.shape[1]}.csv", results_train_noisy, delimiter=",")
+        #np.savetxt(f"dipclassifier_9_results_test_{X.shape[0]}_{X.shape[1]}.csv", results_test, delimiter=",")
+
+        fig, axes = plt.subplots(1, 3)
+        a = ["red", "blue", "green", "yellow", "orange", "gray", "cyan", "purple", "pink", "gold"]
+        for plot_id in range(3):
+            if plot_id == 0:
+                relevant_array = results_train_noisy
+                axes[plot_id].set_title("train noisy")
+            elif plot_id == 1:
+                relevant_array = results_train_clean
+                axes[plot_id].set_title("train clean")
+            else:
+                relevant_array = results_test
+                axes[plot_id].set_title("test")
+            for i in range(len(classifiers)):
+                axes[plot_id].plot(noise_levels, relevant_array[i,:], c=a[i % len(a)], label=str(classifiers[i].__class__).split(".")[-1].split("'")[0])
+            axes[0].legend(loc="upper right")
+        plt.show()

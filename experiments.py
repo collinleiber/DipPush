@@ -16,7 +16,7 @@ from sklearn.model_selection import train_test_split
 
 
 DATASETS = ["Wine", "Soybean", "Breast-cancer", "Symbols", "Optdigits", "BBCSport", "BBCNews", "Pendigits", "USPS", "MNIST", "GTSRB", "HAR"]
-CLASSIFIERS = ["DipPush", "DipPush-KMeans", "DipPush-non-balanced", "MLP_CE", "MLP_MAE", "MLP_GCE", "MLP_SCE", "MLP_CoTeaching", "MLP_CE-balanced", "MLP_MAE-balanced", "MLP_GCE-balanced", "MLP_SCE-balanced", "MLP_CoTeaching-balanced", "LogisticRegression", "KNN", "RandomForest", "AdaBoost"]
+CLASSIFIERS = ["DipPush", "DipPush-KMeans", "DipPush-non-balanced", "MLP_CE", "MLP_MAE", "MLP_GCE", "MLP_SCE", "MLP_CoTeaching", "MLP_CE-non-balanced", "MLP_MAE-non-balanced", "MLP_GCE-non-balanced", "MLP_SCE-non-balanced", "MLP_CoTeaching-non-balanced", "LogisticRegression", "KNN", "RandomForest", "AdaBoost"]
 
 BATCH_SIZE = 64
 ITERATIONS = 1000
